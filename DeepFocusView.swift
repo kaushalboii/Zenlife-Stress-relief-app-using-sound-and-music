@@ -1,0 +1,151 @@
+import SwiftUI
+
+struct DeepFocusView: View {
+    @ObservedObject var manager = Manager.shared
+
+    let imageBaseURL = "\(ServiceApi.baseURL)/uploads/images/"
+    let audioBaseURL = "\(ServiceApi.baseURL)/uploads/sounds/"
+    let playlistKey = "deepfocus"
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Text("Deep Focus")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                    .padding(.top)
+
+                if manager.isLoading {
+                    ProgressView("Loading...")
+                        .padding()
+                } else if let songs = manager.playlists[playlistKey], songs.isEmpty {
+                    Text("No tracks found.")
+                        .foregroundColor(.gray)
+                        .padding()
+                } else if let songs = manager.playlists[playlistKey] {
+                   
+                        VStack(spacing: 20) {
+                            // Cover Image
+                            Image("focus_cover")
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 160, height: 160)
+                                .clipShape(Circle())
+                                .padding(.top)
+
+                            VStack(spacing: 4) {
+                                Text("Concentration Tracks")
+                                    .font(.title3)
+                                    .bold()
+                                Text("\(songs.count) tracks")
+                                    .font(.subheadline)
+                                    .foregroundColor(.gray)
+                                Text("Stay focused and productive")
+                                    .font(.subheadline)
+                                    .foregroundColor(.gray)
+                            }
+
+                            // Action Buttons
+                            HStack(spacing: 20) {
+                                // ▶️ Play All
+                                Button {
+                                    NowPlayingManager.shared.playQueue(tracks: songs, startIndex: 0)
+                                    NowPlayingManager.shared.showNowPlaying = true
+                                } label: {
+                                    HStack {
+                                        Image(systemName: "play.fill")
+                                        Text("Play All")
+                                    }
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, 12)
+                                    .background(Color.blue)
+                                    .cornerRadius(24)
+                                }
+
+                                // 🎲 Play Random
+                                Button {
+                                    let randomIndex = Int.random(in: 0..<songs.count)
+                                    NowPlayingManager.shared.playQueue(tracks: songs, startIndex: randomIndex)
+                                    NowPlayingManager.shared.showNowPlaying = true
+                                } label: {
+                                    Image(systemName: "dice")
+                                        .font(.title2)
+                                        .foregroundColor(.gray)
+                                }
+
+                                // 🔀 Shuffle
+                                Button {
+                                    let shuffled = songs.shuffled()
+                                    NowPlayingManager.shared.playQueue(tracks: shuffled, startIndex: 0)
+                                    NowPlayingManager.shared.showNowPlaying = true
+                                } label: {
+                                    Image(systemName: "shuffle")
+                                        .font(.title2)
+                                        .foregroundColor(.gray)
+                                }
+                            }
+                            .padding(.horizontal)
+                            
+                            ScrollView {
+                            // Track List
+                            VStack(spacing: 16) {
+                                ForEach(songs) { track in
+                                    HStack {
+                                        AsyncImage(url: URL(string: imageBaseURL + track.image)) { image in
+                                            image.resizable()
+                                        } placeholder: {
+                                            Color.gray
+                                        }
+                                        .frame(width: 50, height: 50)
+                                        .cornerRadius(6)
+
+                                        VStack(alignment: .leading) {
+                                            Text(track.title)
+                                                .fontWeight(.medium)
+                                            Text("Focus Track")
+                                                .font(.caption)
+                                                .foregroundColor(.gray)
+                                        }
+
+                                        Spacer()
+
+                                        Button {
+                                            if let index = songs.firstIndex(of: track) {
+                                                NowPlayingManager.shared.playQueue(tracks: songs, startIndex: index)
+                                                NowPlayingManager.shared.showNowPlaying = true
+                                            }
+                                        } label: {
+                                            Image(systemName: "play.circle.fill")
+                                                .font(.title2)
+                                                .foregroundColor(.blue)
+                                        }
+                                    }
+                                    .padding(.horizontal)
+                                }
+                            }
+                            .padding(.top)
+                        }
+                        .padding(.bottom, 20)
+                    }
+                } else {
+                    Text("Loading tracks...")
+                        .foregroundColor(.gray)
+                        .padding()
+                }
+            }
+            .padding(.horizontal)
+            .background(Color.white)
+            .edgesIgnoringSafeArea(.bottom)
+            .onAppear {
+                if manager.playlists[playlistKey] == nil {
+                    manager.fetchPlaylist(named: playlistKey)
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    DeepFocusView()
+}
